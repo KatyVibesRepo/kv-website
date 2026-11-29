@@ -69,8 +69,8 @@ test('GA, table, and VIP quantity are bounded by configured max and current avai
 test('displayed paid total reacts to selected quantity', () => {
   assert.match(
     checkoutCardsSource,
-    /ticket\.priceCents \* Math\.max\(1, quantity\)/,
-    'displayed total must multiply unit price by selected quantity',
+    /displayedTicketTotal\(ticket, Math\.max\(1, quantity\)\)/,
+    'displayed total must use the versioned all-inclusive total for selected quantity',
   );
   assert.match(
     checkoutCardsSource,
@@ -147,7 +147,7 @@ test('paid checkout preserves an automatically reduced requested quantity', () =
   );
   assert.match(
     checkoutCardsSource,
-    /quantity: safeQuantity,[\s\S]{0,120}\{ requestedQuantity \}/,
+    /quantity: safeQuantity,[\s\S]{0,400}\{ requestedQuantity \}/,
     'paid checkout must send the adjusted quantity plus optional requestedQuantity',
   );
   assert.match(
