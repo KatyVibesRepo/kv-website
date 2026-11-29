@@ -59,6 +59,8 @@ export type PublicTicketType = {
   description: string;
   type: 'general_admission' | 'table' | 'vip_table' | 'patio' | 'free_rsvp' | 'other';
   priceCents: number;
+  basePriceCents?: number;
+  pricingVersion?: string;
   currency: string;
   guestCount: number;
   minQuantity: number;
