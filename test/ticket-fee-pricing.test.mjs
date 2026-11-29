@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {displayedTicketTotal,TICKET_PRICE_VERSION} from '../lib/ticketFeePricing.mjs';
+const ticket={priceCents:2606,basePriceCents:2500,pricingVersion:TICKET_PRICE_VERSION};
+test('paid checkout display matches backend single and multiple ticket totals',()=>{
+ assert.equal(displayedTicketTotal(ticket,1),2606);
+ assert.equal(displayedTicketTotal(ticket,2),5181);
+ assert.equal(displayedTicketTotal({priceCents:8270,basePriceCents:8000,pricingVersion:TICKET_PRICE_VERSION},1),8270);
+});
+test('old feed and free remain unchanged; inconsistent contract rejected',()=>{
+ assert.equal(displayedTicketTotal({priceCents:2500},2),5000);
+ assert.equal(displayedTicketTotal({priceCents:0},10),0);
+ for(const t of [{...ticket,priceCents:2500},{...ticket,pricingVersion:'future'},{priceCents:2606,pricingVersion:TICKET_PRICE_VERSION}]) assert.throws(()=>displayedTicketTotal(t,1),/TICKET_PRICE_CHANGED/);
+});
