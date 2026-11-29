@@ -1187,11 +1187,18 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                   <h3>{ticketName(event, ticket)}</h3>
                   {ticketDescription(event, ticket) && <p>{ticketDescription(event, ticket)}</p>}
                 </div>
-                <strong className="ticket-purchase-price">
-                  {ticket?.priceCents && ticket.priceCents > 0
-                    ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
-                    : ticketTotalPrice(event, ticket, selectedQuantity)}
-                </strong>
+                <div className="ticket-purchase-price-breakdown">
+                  <strong className="ticket-purchase-price">
+                    {ticket?.priceCents && ticket.priceCents > 0
+                      ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
+                      : ticketTotalPrice(event, ticket, selectedQuantity)}
+                  </strong>
+                  {ticket?.pricingVersion && typeof ticket.basePriceCents === 'number' && (
+                    <small className="ticket-purchase-base-price">
+                      {formatMoney(ticket.basePriceCents * selectedQuantity, ticket.currency)} {selectedQuantity === 1 ? 'ticket price' : 'ticket subtotal'} plus processing fees
+                    </small>
+                  )}
+                </div>
               </div>
 
               <div className="ticket-purchase-meta" aria-label="Ticket details">
