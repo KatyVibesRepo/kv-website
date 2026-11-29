@@ -9,6 +9,7 @@ import type {
 } from '@/lib/kvrsEvents';
 import { resolveKvrsConfig } from '@/lib/kvrsConfig.mjs';
 import { MixedPaymentPlanner, type MixedPaymentMode } from '@/components/MixedPaymentPlanner';
+import { displayedTicketTotal } from '@/lib/ticketFeePricing.mjs';
 import { BookingSmsConsent } from '@/components/BookingSmsConsent';
 import { g8Quote, g8Create, g8Link, g8PayGuest, g8PayFullTable, stashCheckoutReturn, isG8Fixture, validG8Ref, validG8Token, type G8Choice } from '@/lib/g8PreviewClient';
 
@@ -405,7 +406,7 @@ function isFreeReservationChoice(event: PublicEvent, ticket: TicketChoice) {
 function ticketTotalPrice(event: PublicEvent, ticket: TicketChoice, quantity = 1) {
   if (ticket) {
     return ticket.priceCents > 0
-      ? formatMoney(ticket.priceCents * Math.max(1, quantity), ticket.currency)
+      ? formatMoney(displayedTicketTotal(ticket, Math.max(1, quantity)), ticket.currency)
       : 'Free';
   }
 
@@ -966,6 +967,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
           ticketTypeId: ticket?.id,
           showId: showId || null,
           quantity: safeQuantity,
+          ...(ticket ? { expectedTotalCents: displayedTicketTotal(ticket, safeQuantity), ...(ticket.pricingVersion ? { pricingVersion: ticket.pricingVersion } : {}) } : {}),
           ...(requestedQuantity ? { requestedQuantity } : {}),
           customerName: guestName,
           customerEmail: guestEmail,
@@ -1187,7 +1189,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                 </div>
                 <strong className="ticket-purchase-price">
                   {ticket?.priceCents && ticket.priceCents > 0
-                    ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}`
+                    ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
                     : ticketTotalPrice(event, ticket, selectedQuantity)}
                 </strong>
               </div>
