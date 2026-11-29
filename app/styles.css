@@ -11144,3 +11144,7 @@ body:has(.secure-booking-area) .footer-location-map {
     font-size: .75rem;
   }
 }
+
+/* Mandatory fee disclosure: all-in total retains existing prominent treatment. */
+.ticket-purchase-price-breakdown { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; min-width: 0; }
+.ticket-purchase-base-price { font-size: 0.78rem; font-weight: 400; line-height: 1.35; text-align: right; }
