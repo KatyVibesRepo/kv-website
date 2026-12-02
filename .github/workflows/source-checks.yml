@@ -36,6 +36,7 @@ jobs:
           node scripts/customer-booking-browser-mock.mjs
           CUSTOMER_BROWSER_ORIGIN=https://katyvibes.com node scripts/customer-booking-browser-mock.mjs
           node scripts/customer-timing-browser-mock.mjs
+          node scripts/branded-ticket-browser-mock.mjs
 
       - name: Verify final Production resolver policy
         env:
