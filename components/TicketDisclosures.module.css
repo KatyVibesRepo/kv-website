@@ -1,0 +1,59 @@
+/* Scoped to the event ticket selector; retain the existing card palette. */
+.headingToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  min-height: 44px;
+  width: 100%;
+  padding: .2rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+
+.headingToggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.chevron {
+  flex: 0 0 auto;
+  width: .65rem;
+  height: .65rem;
+  margin: 0 .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.headingToggle[aria-expanded='true'] .chevron {
+  transform: rotate(225deg);
+}
+
+.formPanel {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+}
+
+/* The existing desktop ticket grid sets display:grid !important. */
+.groupPanel[hidden],
+.formPanel[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  :global(.event-ticket-show-group-header) > div,
+  :global(.ticket-purchase-card-top) > div {
+    width: 100%;
+    min-width: 0;
+  }
+}
