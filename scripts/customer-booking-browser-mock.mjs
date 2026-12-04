@@ -56,6 +56,66 @@ try {
     server.on('exit',()=>{clearTimeout(timeout);reject(Error('Website exited'));});
   });
   browser=await chromium.launch({headless:true});
+  // Exercise the actual public event selector on phone and desktop widths.
+  // All requests remain isolated and this check never submits a purchase.
+  for (const viewport of [{width:390,height:844},{width:1280,height:900}]) {
+    const context=await browser.newContext({viewport,serviceWorkers:'block'});
+    try {
+      await context.route('**/*',async route=>{
+        const req=route.request(), url=new URL(req.url());
+        if (req.method() !== 'GET') throw Error('Disclosure test must not submit any transaction');
+        if (url.origin===WEBSITE) return route.fulfill(await local(req));
+        return route.fulfill({status:204,body:''});
+      });
+      const page=await context.newPage();
+      await page.clock.install({time:new Date(observedAt)});
+      await page.goto(WEBSITE+'/events/'+event.slug);
+      const groups=page.locator('.event-ticket-show-group');
+      await groups.first().waitFor();
+      assert.ok(await groups.count() >= 2,'multi-show fixture must render multiple sections');
+      const first=groups.first(), second=groups.nth(1);
+      const firstToggle=first.locator('.event-ticket-show-group-header button');
+      const secondToggle=second.locator('.event-ticket-show-group-header button');
+      const firstGrid=first.locator('.event-ticket-option-grid');
+      const secondGrid=second.locator('.event-ticket-option-grid');
+      assert.equal(await firstToggle.getAttribute('aria-expanded'),'true');
+      assert.equal(await secondToggle.getAttribute('aria-expanded'),'false');
+      assert.equal(await secondGrid.isVisible(),false);
+      const card=first.locator('.event-ticket-purchase-card').first();
+      const toggle=card.locator('.ticket-purchase-card-top button');
+      const form=card.locator('form');
+      assert.equal(await form.isVisible(),false);
+      await toggle.click();
+      await form.waitFor({state:'visible'});
+      await form.locator('[name=customerName]').fill('Disclosure Test Guest');
+      await form.locator('[name=customerEmail]').fill('disclosure@example.test');
+      await form.locator('[name=customerPhone]').fill('2815550100');
+      const quantity=form.locator('input[name=quantity][type=number]');
+      let expectedQuantity;
+      if (await quantity.count()) {
+        await quantity.fill('2');
+        await quantity.blur();
+        expectedQuantity=await quantity.inputValue();
+      }
+      await toggle.click();
+      await form.waitFor({state:'hidden'});
+      await secondToggle.click();
+      await secondGrid.waitFor({state:'visible'});
+      await firstToggle.click();
+      await firstGrid.waitFor({state:'hidden'});
+      assert.equal(await secondGrid.isVisible(),true,'groups must toggle independently');
+      await firstToggle.click();
+      await firstGrid.waitFor({state:'visible'});
+      await toggle.click();
+      await form.waitFor({state:'visible'});
+      assert.equal(await form.locator('[name=customerName]').inputValue(),'Disclosure Test Guest');
+      assert.equal(await form.locator('[name=customerEmail]').inputValue(),'disclosure@example.test');
+      assert.equal(await form.locator('[name=customerPhone]').inputValue(),'2815550100');
+      if (expectedQuantity!==undefined) assert.equal(await quantity.inputValue(),expectedQuantity);
+      console.log('Ticket disclosure and draft preservation verified at '+viewport.width+'px');
+    } finally { await context.close(); }
+  }
+
   for(const [index,choice] of ['PACKAGE_INSTALLMENT','PAY_AT_DOOR','PAY_PER_GUEST'].entries()) {
     const ref='kvr_'+String(index+1).repeat(40), path='/reservations/group/'+ref;
     let state='READY', createCount=0, checkoutCount=0, qrCount=0, readCount=0, failedRead=false;
