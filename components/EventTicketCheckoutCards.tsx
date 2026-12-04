@@ -1168,7 +1168,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
           >
             {group.title && (
               <div className="event-ticket-show-group-header">
-                <div>
+                <div className={canCollapseGroup ? disclosureStyles.headingContent : undefined}>
                   <div className="eyebrow">Ticket Options</div>
                   <h3>
                     {canCollapseGroup ? (
@@ -1240,7 +1240,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
           return (
             <article className="event-ticket-purchase-card card" key={key}>
               <div className="ticket-purchase-card-top">
-                <div>
+                <div className={collapsible ? disclosureStyles.headingContent : undefined}>
                   <h3>
                     {collapsible ? (
                       <button type="button" className={disclosureStyles.headingToggle}
