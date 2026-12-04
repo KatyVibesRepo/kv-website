@@ -50,10 +50,13 @@
   display: none !important;
 }
 
+.headingContent {
+  flex: 1;
+  min-width: 0;
+}
+
 @media (max-width: 760px) {
-  :global(.event-ticket-show-group-header) > div,
-  :global(.ticket-purchase-card-top) > div {
+  .headingContent {
     width: 100%;
-    min-width: 0;
   }
 }
