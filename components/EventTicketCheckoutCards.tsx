@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import disclosureStyles from './TicketDisclosures.module.css';
 import type {
   PublicEvent,
   PublicEventShow,
@@ -565,6 +566,9 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
   const [inventorySectionVisible, setInventorySectionVisible] = useState(false);
   const [liveTicketTypes, setLiveTicketTypes] = useState(ticketTypes);
   const [messages, setMessages] = useState<Record<string, FormMessage>>({});
+  const [groupDisclosure, setGroupDisclosure] = useState<Record<string, boolean>>({});
+  const [ticketDisclosure, setTicketDisclosure] = useState<Record<string, boolean>>({});
+  const previousNotices = useRef<Record<string, { message?: FormMessage; adjustment: string }>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [quantitySelections, setQuantitySelections] = useState<Record<string, QuantitySelection>>({});
   const [paymentModes, setPaymentModes] = useState<Record<string, MixedPaymentMode | undefined>>({});
@@ -753,6 +757,43 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
     () => buildTicketShowGroups(event, choices),
     [event, choices],
   );
+
+  const collapsible = !event.isFreeEvent && event.saleStatus !== 'rsvp_only'
+    && Boolean(event.isTicketed || event.ticketSummary?.isTicketed || ticketTypes.length);
+
+  // Keep the forms mounted. Only the visibility changes, so drafts, selections,
+  // consent and in-flight checkout requests survive collapsing a section.
+  useEffect(() => {
+    if (!collapsible) return;
+    const groupsToOpen: Record<string, boolean> = {};
+    const ticketsToOpen: Record<string, boolean> = {};
+    const nextNotices: typeof previousNotices.current = {};
+    for (const group of showGroups) {
+      for (const ticket of group.tickets) {
+        const key = ticketKey(event, ticket);
+        const message = messages[key];
+        const selection = quantitySelections[key];
+        const quantity = Math.max(quantityMin(event, ticket), Math.min(
+          quantityMax(event, ticket), selection?.quantity ?? quantityMin(event, ticket),
+        ));
+        const adjustment = !isFreeReservationChoice(event, ticket)
+          && selection?.requestedQuantity && selection.requestedQuantity > quantity
+          ? `${selection.requestedQuantity}:${quantity}` : '';
+        const prior = previousNotices.current[key];
+        nextNotices[key] = { message, adjustment };
+        if ((message && message.tone !== 'muted' && message !== prior?.message)
+          || (adjustment && adjustment !== prior?.adjustment)) {
+          groupsToOpen[group.key] = true;
+          ticketsToOpen[key] = true;
+        }
+      }
+    }
+    previousNotices.current = nextNotices;
+    if (Object.keys(groupsToOpen).length) {
+      setGroupDisclosure(current => ({ ...current, ...groupsToOpen }));
+      setTicketDisclosure(current => ({ ...current, ...ticketsToOpen }));
+    }
+  }, [collapsible, event, messages, quantitySelections, showGroups]);
 
   if (!choices.length) return null;
 
@@ -1115,7 +1156,11 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
       </div>
 
       <div className="event-ticket-show-groups">
-        {showGroups.map((group) => (
+        {showGroups.map((group, groupIndex) => {
+          const canCollapseGroup = collapsible && Boolean(group.title);
+          const groupOpen = !canCollapseGroup || (groupDisclosure[group.key] ?? groupIndex === 0);
+          const groupPanelId = `ticket-group-${encodeURIComponent(group.key)}`;
+          return (
           <section
             className="event-ticket-show-group"
             data-show-tone={group.tone}
@@ -1125,7 +1170,16 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
               <div className="event-ticket-show-group-header">
                 <div>
                   <div className="eyebrow">Ticket Options</div>
-                  <h3>{group.title}</h3>
+                  <h3>
+                    {canCollapseGroup ? (
+                      <button type="button" className={disclosureStyles.headingToggle}
+                        aria-expanded={groupOpen} aria-controls={groupPanelId}
+                        onClick={() => setGroupDisclosure(current => ({ ...current, [group.key]: !groupOpen }))}>
+                        {group.title}
+                        <span className={disclosureStyles.chevron} aria-hidden="true" />
+                      </button>
+                    ) : group.title}
+                  </h3>
                   {group.detail && <p>{group.detail}</p>}
                 </div>
 
@@ -1136,9 +1190,12 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
               </div>
             )}
 
-            <div className="event-ticket-option-grid">
+            <div className={`event-ticket-option-grid ${disclosureStyles.groupPanel}`} id={groupPanelId}
+              hidden={!groupOpen}>
               {group.tickets.map((ticket) => {
           const key = ticketKey(event, ticket);
+          const cardOpen = !collapsible || (ticketDisclosure[key] ?? choices.length === 1);
+          const cardPanelId = `ticket-card-${encodeURIComponent(key)}`;
           const disabled = isCheckoutDisabled(event, ticket);
           const message = messages[key];
           const isPending = Boolean(pending[key]);
@@ -1184,7 +1241,16 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
             <article className="event-ticket-purchase-card card" key={key}>
               <div className="ticket-purchase-card-top">
                 <div>
-                  <h3>{ticketName(event, ticket)}</h3>
+                  <h3>
+                    {collapsible ? (
+                      <button type="button" className={disclosureStyles.headingToggle}
+                        aria-expanded={cardOpen} aria-controls={cardPanelId}
+                        onClick={() => setTicketDisclosure(current => ({ ...current, [key]: !cardOpen }))}>
+                        {ticketName(event, ticket)}
+                        <span className={disclosureStyles.chevron} aria-hidden="true" />
+                      </button>
+                    ) : ticketName(event, ticket)}
+                  </h3>
                   {ticketDescription(event, ticket) && <p>{ticketDescription(event, ticket)}</p>}
                 </div>
                 <strong className="ticket-purchase-price">
@@ -1200,6 +1266,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                 <span>{ticketAvailableText(ticket)}</span>
                 {ticket?.type && <span>{ticket.type.replace(/_/g, ' ')}</span>}
               </div>
+              <div id={cardPanelId} className={disclosureStyles.formPanel} hidden={!cardOpen}>
               <form className="ticket-purchase-form" onSubmit={(formEvent) => handleSubmit(ticket, formEvent)}>
                 <input type="hidden" name="eventId" value={event.id} />
                 <input type="hidden" name="eventSlug" value={event.slug} />
@@ -1460,12 +1527,14 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                   </div>
                 </div>
               )}
+              </div>
             </article>
           );
               })}
             </div>
           </section>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
