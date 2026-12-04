@@ -13,7 +13,7 @@ if (process.env.CUSTOMER_BROWSER_MOCK_AUTHORIZED !== '1') throw Error('Isolated 
 const observedAt = Date.parse('2026-11-05T12:00:00.000Z');
 const WEBSITE = process.env.CUSTOMER_BROWSER_ORIGIN || 'https://kv-website-ten.vercel.app', API = 'https://admin.katyvibes.com';
 const draft = JSON.parse(readFileSync(new URL('../test/fixtures/nov21-launch-event.json', import.meta.url)));
-const event = { ...draft, status: 'PUBLISHED', visibility: 'PUBLIC', ticketTypes: draft.ticketTypes.map(p =>
+const event = { ...draft, status: 'PUBLISHED', visibility: 'PUBLIC', saleStatus: 'on_sale', ticketTypes: draft.ticketTypes.map(p =>
   ({ ...p, status: 'ACTIVE', checkoutEnabled: true, isVisible: true })) };
 const product = event.ticketTypes.find(p => p.name === 'Both Shows - Table of 4');
 const token = 'kvrs_ra1_' + 'b'.repeat(43), scanValue = 'kvrs_m1_' + 'b'.repeat(43);
@@ -71,7 +71,8 @@ try {
       await page.clock.install({time:new Date(observedAt)});
       await page.goto(WEBSITE+'/events/'+event.slug);
       const groups=page.locator('.event-ticket-show-group');
-      await groups.first().waitFor();
+      try { await groups.first().waitFor({timeout:10000}); }
+      catch { throw Error('Ticket disclosure fixture unavailable: '+await page.locator('body').innerText({timeout:2000}).catch(()=>'<empty>')+'; server: '+serverErrors.slice(-1500)); }
       assert.ok(await groups.count() >= 2,'multi-show fixture must render multiple sections');
       const first=groups.first(), second=groups.nth(1);
       const firstToggle=first.locator('.event-ticket-show-group-header button');
