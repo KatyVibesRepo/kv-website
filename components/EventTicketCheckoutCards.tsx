@@ -10,7 +10,7 @@ import type {
 } from '@/lib/kvrsEvents';
 import { resolveKvrsConfig } from '@/lib/kvrsConfig.mjs';
 import { MixedPaymentPlanner, type MixedPaymentMode } from '@/components/MixedPaymentPlanner';
-import { displayedTicketTotal } from '@/lib/ticketFeePricing.mjs';
+import { displayedTicketTotal, displayedTicketBaseSubtotal, showTicketFeeBreakdown } from '@/lib/ticketFeePricing.mjs';
 import { BookingSmsConsent } from '@/components/BookingSmsConsent';
 import { g8Quote, g8Create, g8Link, g8PayGuest, g8PayFullTable, stashCheckoutReturn, isG8Fixture, validG8Ref, validG8Token, type G8Choice } from '@/lib/g8PreviewClient';
 
@@ -402,6 +402,12 @@ function isFreeReservationChoice(event: PublicEvent, ticket: TicketChoice) {
     || ticket?.type === 'free_rsvp'
     || (ticket && ticket.priceCents <= 0),
   );
+}
+
+// Base-price breakdown is independent of the always-visible payable total.
+function ticketCardBasePrice(event: PublicEvent, ticket: TicketChoice, quantity = 1) {
+  if (!ticket || ticket.priceCents <= 0) return ticketTotalPrice(event, ticket, quantity);
+  return formatMoney(displayedTicketBaseSubtotal(ticket, Math.max(1, quantity)), ticket.currency);
 }
 
 function ticketTotalPrice(event: PublicEvent, ticket: TicketChoice, quantity = 1) {
@@ -1260,6 +1266,14 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                 </strong>
               </div>
 
+              {ticket?.pricingVersion && ticket.priceCents > 0 ? (
+                <small className="muted">
+                  Ticket subtotal: {ticketCardBasePrice(event, ticket, selectedQuantity)}
+                  {showTicketFeeBreakdown(event.showProcessingFeeBreakdown) ? (
+                    <> · Processing fee: {formatMoney(displayedTicketTotal(ticket, selectedQuantity) - displayedTicketBaseSubtotal(ticket, selectedQuantity), ticket.currency)}</>
+                  ) : null}
+                </small>
+              ) : null}
               <div className="ticket-purchase-meta" aria-label="Ticket details">
                 {showCoverage && <span>{showCoverage}</span>}
                 <span>{ticketGuestText(ticket)}</span>
