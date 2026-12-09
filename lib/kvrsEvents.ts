@@ -82,6 +82,7 @@ export type PublicWebsiteButtons = {
 };
 
 export type PublicEvent = {
+  showProcessingFeeBreakdown?: boolean;
   id: string;
   slug: string;
   title: string;
