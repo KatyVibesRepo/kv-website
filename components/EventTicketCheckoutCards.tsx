@@ -11,6 +11,8 @@ import type {
 import { resolveKvrsConfig } from '@/lib/kvrsConfig.mjs';
 import { MixedPaymentPlanner, type MixedPaymentMode } from '@/components/MixedPaymentPlanner';
 import { displayedTicketTotal } from '@/lib/ticketFeePricing.mjs';
+import {fetchCheckoutQuote,type CheckoutQuoteResult} from '@/lib/checkoutQuote.mjs';
+const authoritativePrices=process.env.NEXT_PUBLIC_KVRS_AUTHORITATIVE_CHECKOUT_PRICES==='true';
 import { BookingSmsConsent } from '@/components/BookingSmsConsent';
 import { g8Quote, g8Create, g8Link, g8PayGuest, g8PayFullTable, stashCheckoutReturn, isG8Fixture, validG8Ref, validG8Token, type G8Choice } from '@/lib/g8PreviewClient';
 
@@ -571,6 +573,8 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
   const previousNotices = useRef<Record<string, { message?: FormMessage; adjustment: string }>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [quantitySelections, setQuantitySelections] = useState<Record<string, QuantitySelection>>({});
+  const [checkoutQuotes,setCheckoutQuotes]=useState<Record<string,{quantity:number;result:CheckoutQuoteResult|null}>>({});
+  const [quoteRefresh,setQuoteRefresh]=useState(0);
   const [paymentModes, setPaymentModes] = useState<Record<string, MixedPaymentMode | undefined>>({});
   const [additionalPaymentOpen, setAdditionalPaymentOpen] = useState<Record<string, boolean>>({});
   const [guestSplitCounts, setGuestSplitCounts] = useState<Record<string, number>>({});
@@ -752,6 +756,24 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
     event.ticketSummary?.isTicketed,
     liveTicketTypes,
   ]);
+
+  // Stable request identity: inventory polling alone must not refetch every quote.
+  const quoteRequests=JSON.stringify(choices.flatMap(ticket=>{
+    if(!authoritativePrices||!ticket||isFreeReservationChoice(event,ticket)||isG8Fixture(event.id,ticket.id)||isCheckoutDisabled(event,ticket))return [];
+    const min=quantityMin(event,ticket),max=quantityMax(event,ticket);
+    return [{id:ticket.id,quantity:Math.max(min,Math.min(max,quantitySelections[ticket.id]?.quantity??min))}];
+  }));
+  useEffect(()=>{
+    const requests=JSON.parse(quoteRequests) as Array<{id:string;quantity:number}>;
+    const controller=new AbortController();
+    setCheckoutQuotes({});
+    for(const item of requests){
+      void fetchCheckoutQuote(kvrsClientConfig().baseUrl,item.id,item.quantity,controller.signal)
+        .then(result=>{if(!controller.signal.aborted)setCheckoutQuotes(current=>({...current,[item.id]:{quantity:item.quantity,result}}));})
+        .catch(()=>{if(!controller.signal.aborted)setCheckoutQuotes(current=>({...current,[item.id]:{quantity:item.quantity,result:null}}));});
+    }
+    return ()=>controller.abort();
+  },[quoteRequests,quoteRefresh]);
 
   const showGroups = useMemo(
     () => buildTicketShowGroups(event, choices),
@@ -991,6 +1013,14 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
     const guestPhone = readFormValue(formData, 'customerPhone');
     const smsConsent = formData.get('smsConsent') === 'on';
 
+    const requiresQuote=authoritativePrices&&!freeReservation&&Boolean(ticket?.id)&&!isG8Fixture(event.id,ticket?.id);
+    const entry=checkoutQuotes[key];
+    const acceptedQuote=requiresQuote&&entry?.quantity===safeQuantity?entry.result:null;
+    if(requiresQuote&&!acceptedQuote){
+      setMessages(current=>({...current,[key]:{tone:'error',text:'Please review the updated total before continuing.'}}));
+      setQuoteRefresh(v=>v+1);
+      return;
+    }
     const payload = freeReservation
       ? {
           eventId: event.id,
@@ -1008,7 +1038,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
           ticketTypeId: ticket?.id,
           showId: showId || null,
           quantity: safeQuantity,
-          ...(ticket ? { expectedTotalCents: displayedTicketTotal(ticket, safeQuantity), ...(ticket.pricingVersion ? { pricingVersion: ticket.pricingVersion } : {}) } : {}),
+          ...(acceptedQuote?.mode==='TAX_QUOTE' ? {expectedTotalCents:acceptedQuote.quote.totalCents,pricingVersion:acceptedQuote.quote.priceVersion} : ticket ? { expectedTotalCents: displayedTicketTotal(ticket, safeQuantity), ...(ticket.pricingVersion ? { pricingVersion: ticket.pricingVersion } : {}) } : {}),
           ...(requestedQuantity ? { requestedQuantity } : {}),
           customerName: guestName,
           customerEmail: guestEmail,
@@ -1215,6 +1245,11 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
             ? paymentModes[key] || 'full'
             : previewMixedPayments && !freeReservation && selectedQuantity === 1
               ? paymentModes[key] : null;
+          const requiresQuote=authoritativePrices&&!freeReservation&&Boolean(ticket?.id)&&!isG8Fixture(event.id,ticket?.id)&&!disabled;
+          const entry=checkoutQuotes[key];
+          const matched=requiresQuote&&entry?.quantity===selectedQuantity?entry.result:null;
+          const quote=matched?.mode==='TAX_QUOTE'?matched.quote:null;
+          const quoteUnavailable=requiresQuote&&!matched;
           const automaticAdjustment =
             !freeReservation
             && quantitySelection?.requestedQuantity
@@ -1253,11 +1288,18 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                   </h3>
                   {ticketDescription(event, ticket) && <p>{ticketDescription(event, ticket)}</p>}
                 </div>
-                <strong className="ticket-purchase-price">
-                  {ticket?.priceCents && ticket.priceCents > 0
-                    ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
-                    : ticketTotalPrice(event, ticket, selectedQuantity)}
-                </strong>
+                <div className={disclosureStyles.priceBreakdown} aria-live="polite">
+                  <strong className="ticket-purchase-price">
+                    {quote ? `Total: ${formatMoney(quote.totalCents,'USD')}`
+                      : quoteUnavailable ? (entry?.result===null?'Price unavailable':'Calculating total…')
+                      : authoritativePrices&&disabled&&!freeReservation?'Unavailable'
+                      : ticket?.priceCents && ticket.priceCents > 0
+                        ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
+                        : ticketTotalPrice(event, ticket, selectedQuantity)}
+                  </strong>
+                  {quote && <small>Tickets {formatMoney(quote.baseSubtotalCents)} · Processing {formatMoney(quote.processingRecoveryCents)} · Tax {formatMoney(quote.taxCents)}</small>}
+                  {quoteUnavailable&&entry?.result===null&&<button type="button" className={disclosureStyles.retryQuote} onClick={()=>setQuoteRefresh(v=>v+1)}>Retry price</button>}
+                </div>
               </div>
 
               <div className="ticket-purchase-meta" aria-label="Ticket details">
@@ -1446,7 +1488,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                   </p>
                 ) : null}
 
-                <button className="button" type="submit" disabled={disabled || isPending}>
+                <button className="button" type="submit" disabled={disabled || isPending || quoteUnavailable}>
                   {isPending
                     ? freeReservation
                       ? 'Submitting RSVP…'
