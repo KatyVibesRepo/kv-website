@@ -12,7 +12,9 @@ const [checkout, api, staging, plan] = await Promise.all([
 test('the staging fixture defaults to an enabled full-table checkout', () => {
   assert.match(checkout, /g8PilotApproved && isG8Fixture\(event\.id, ticket\?\.id\)/);
   assert.match(checkout, /paymentModes\[key\] \|\| 'full'/);
-  assert.match(checkout, /disabled=\{disabled \|\| isPending\}/);
+  assert.match(checkout, /disabled=\{disabled \|\| isPending \|\| quoteUnavailable\}/);
+  assert.match(checkout, /const requiresQuote=authoritativePrices&&!freeReservation&&Boolean\(ticket\?\.id\)&&!isG8Fixture\(event\.id, ticket\?\.id\)&&!disabled;/);
+  assert.match(checkout, /const quoteUnavailable=requiresQuote&&!matched;/);
   assert.doesNotMatch(checkout, /isG8Fixture\(event\.id\) && !selectedPaymentMode/);
   assert.doesNotMatch(checkout, /Choose Payment Option/);
   assert.match(checkout, /Checkout — \$\{ticketTotalPrice\(event, ticket, selectedQuantity\)\}/);
