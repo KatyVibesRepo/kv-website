@@ -1141,6 +1141,12 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
         return;
       }
 
+      // A changed server quote never silently submits a different amount.
+      // Fetch and display the fresh breakdown, then wait for another click.
+      if(requiresQuote){
+        setCheckoutQuotes(current=>({...current,[key]:{quantity:safeQuantity,result:null}}));
+        setQuoteRefresh(v=>v+1);
+      }
       setMessages((current) => ({
         ...current,
         [key]: {
