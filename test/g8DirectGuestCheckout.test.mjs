@@ -13,7 +13,7 @@ test('the staging fixture defaults to an enabled full-table checkout', () => {
   assert.match(checkout, /g8PilotApproved && isG8Fixture\(event\.id, ticket\?\.id\)/);
   assert.match(checkout, /paymentModes\[key\] \|\| 'full'/);
   assert.match(checkout, /disabled=\{disabled \|\| isPending \|\| quoteUnavailable\}/);
-  assert.ok(checkout.includes('!isG8Fixture(event.id, ticket?.id)&&!disabled;'), 'G8 fixture must not require ordinary checkout quote');
+  assert.ok(checkout.includes('!isG8Fixture(event.id,ticket?.id)&&!disabled;'), 'G8 fixture must not require ordinary checkout quote');
   assert.match(checkout, /const quoteUnavailable=requiresQuote&&!matched;/);
   assert.doesNotMatch(checkout, /isG8Fixture\(event\.id\) && !selectedPaymentMode/);
   assert.doesNotMatch(checkout, /Choose Payment Option/);
