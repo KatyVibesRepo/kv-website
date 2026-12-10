@@ -139,7 +139,10 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
     event.saleStatus === 'rsvp_only'
       ? 'Reserve Your Spot'
       : 'Choose Tickets';
-  const priceText = priceSummary(event);
+  // Paid price summaries may contain an old base-only amount. The ticket cards
+  // own the authoritative quantity-specific total when the new contract is active.
+  const authoritativePaidPrices=process.env.NEXT_PUBLIC_KVRS_AUTHORITATIVE_CHECKOUT_PRICES==='true'&&Boolean(event.isTicketed||event.ticketSummary?.isTicketed)&&!event.isFreeEvent&&event.saleStatus!=='rsvp_only';
+  const priceText = authoritativePaidPrices ? null : priceSummary(event);
   const locationText = event.venueAddress || event.venueName;
 
   return (
@@ -225,9 +228,9 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
 
         <aside className="card stack public-event-ticket-card compact-ticket-card">
           <div className="eyebrow">Tickets & Tables</div>
-          <h2>{priceText || 'Plan your visit'}</h2>
+          <h2>{priceText || (authoritativePaidPrices?'Choose tickets & tables':'Plan your visit')}</h2>
 
-          {event.coverText && event.coverText !== priceText && <p className="muted">{event.coverText}</p>}
+          {!authoritativePaidPrices && event.coverText && event.coverText !== priceText && <p className="muted">{event.coverText}</p>}
           {event.ageRestriction && <p className="muted">{event.ageRestriction}</p>}
 
           {event.ticketSummary && (
@@ -236,14 +239,14 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
                 <span>Sale Status</span>
                 <strong>{prettySaleStatus(event)}</strong>
               </div>
-              <div>
+              {!authoritativePaidPrices && <div>
                 <span>Starting At</span>
                 <strong>
                   {event.ticketSummary.lowestPriceCents > 0
                     ? moneyFromCents(event.ticketSummary.lowestPriceCents)
                     : 'Free / RSVP'}
                 </strong>
-              </div>
+              </div>}
               <div>
                 <span>Tables</span>
                 <strong>{event.ticketSummary.hasTables ? 'Available' : 'Not listed'}</strong>
