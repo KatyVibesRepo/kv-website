@@ -12,7 +12,7 @@ const WEBSITE='https://katyvibes.com',API='http://localhost:3001';
 const draft=JSON.parse(readFileSync(new URL('../test/fixtures/nov21-launch-event.json',import.meta.url)));
 const types=['general_admission','table','vip_table'];
 const prices=[2500,8000,20500];
-const products=types.map((type,i)=>({...draft.ticketTypes.find(t=>t.type===type&& (type!=='table'||t.guestCount===4)),priceCents:prices[i],minQuantity:1,maxQuantity:3,quantityAvailable:3,status:'ACTIVE',checkoutEnabled:true,isVisible:true}));
+const products=types.map((type,i)=>({...draft.ticketTypes.find(t=>t.type===type&& (type!=='table'||t.guestCount===4)),priceCents:prices[i],minQuantity:1,maxQuantity:3,quantityAvailable:3,status:'active',checkoutEnabled:true,isVisible:true,action:{enabled:true,status:'on_sale',reason:null}}));
 const event={...draft,status:'PUBLISHED',visibility:'PUBLIC',saleStatus:'on_sale',ticketTypes:products};
 const stock=products.map(t=>({...t,status:'active'}));
 const tax=x=>Math.floor((x*825+5000)/10000);
