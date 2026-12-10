@@ -8,7 +8,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
 if(process.env.CUSTOMER_BROWSER_MOCK_AUTHORIZED!=='1'||process.env.NEXT_PUBLIC_KVRS_AUTHORITATIVE_CHECKOUT_PRICES!=='true'||process.env.NEXT_PUBLIC_KVRS_BASE_URL!=='http://localhost:3001'||process.env.KVRS_BASE_URL!=='http://localhost:3001')throw Error('Isolated quote test guard declined');
-const WEBSITE='http://127.0.0.1:3199',API='http://localhost:3001';
+const WEBSITE='https://katyvibes.com',API='http://localhost:3001';
 const draft=JSON.parse(readFileSync(new URL('../test/fixtures/nov21-launch-event.json',import.meta.url)));
 const types=['general_admission','table','vip_table'];
 const prices=[2500,8000,20500];
@@ -32,6 +32,11 @@ await new Promise(resolve=>fixture.listen(3001,resolve));
 const server=spawn(process.execPath,['--require',new URL('./customer-browser-clock.cjs',import.meta.url).pathname,'node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3199'],{
  env:{...process.env,KV_WEBSITE_M1_CUSTOMER_READ_ENABLED:'false',KV_WEBSITE_M1_CUSTOMER_SALES_ENABLED:'false'},stdio:['ignore','pipe','pipe']
 });
+const local=req=>new Promise((resolve,reject)=>{
+ const url=new URL(req.url());const outgoing=http.request({hostname:'127.0.0.1',port:3199,path:url.pathname+url.search,method:req.method(),headers:{...req.headers(),host:url.host,'accept-encoding':'identity'}},response=>{
+  const chunks=[];response.on('data',c=>chunks.push(c));response.on('end',()=>resolve({status:response.statusCode,headers:Object.fromEntries(Object.entries(response.headers).filter(([key])=>!['transfer-encoding','content-length','content-encoding','set-cookie'].includes(key))),body:Buffer.concat(chunks)}));
+ });outgoing.setTimeout(15000,()=>outgoing.destroy(Error('Local response timeout')));outgoing.on('error',reject);if(req.postData())outgoing.write(req.postData());outgoing.end();
+});
 let browser,serverErrors='';server.stderr.on('data',c=>{serverErrors+=c.toString()});
 try{
  await new Promise((resolve,reject)=>{let log='';const timeout=setTimeout(()=>reject(Error('Website startup timeout')),25000);server.stdout.on('data',c=>{log+=c;if(log.includes('Ready')){clearTimeout(timeout);resolve();}});server.on('exit',()=>{clearTimeout(timeout);reject(Error('Website exited'));});});
@@ -43,7 +48,7 @@ try{
   const headers={'Access-Control-Allow-Origin':WEBSITE,'Access-Control-Allow-Headers':'Content-Type,Accept','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Cache-Control':'no-store'};
   await context.route('**/*',async route=>{
    const req=route.request(),url=new URL(req.url());
-   if(url.origin===WEBSITE)return route.continue();
+   if(url.origin===WEBSITE)return route.fulfill(await local(req));
    if(url.origin==='https://checkout.stripe.com')return route.fulfill({contentType:'text/html',body:'<h1>Isolated Stripe checkout</h1>'});
    if(url.origin!==API)return route.fulfill({status:204,body:''});
    if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
@@ -63,8 +68,9 @@ try{
    if(req.method()==='GET')return json({ok:true,event,events:[event],ticketTypes:stock});
    throw Error('Unexpected isolated request');
   });
+  let page;const diagnostics=[];
   try{
-   const page=await context.newPage();await page.clock.install({time:new Date('2026-11-05T12:00:00Z')});
+   page=await context.newPage();page.on('pageerror',e=>diagnostics.push(e.message));page.on('console',m=>{if(m.type()==='error')diagnostics.push(m.text());});page.on('requestfailed',r=>diagnostics.push(new URL(r.url()).origin+' '+r.failure()?.errorText));await page.clock.install({time:new Date('2026-11-05T12:00:00Z')});
    await page.goto(WEBSITE+'/events/'+event.slug);
    const card=page.locator('.event-ticket-purchase-card').filter({has:page.locator('input[name=ticketTypeId][value="'+products[0].id+'"]')});
    await card.getByText('Total: $28.27',{exact:true}).waitFor({timeout:15000});
@@ -93,7 +99,7 @@ try{
    await checkout.click();await page.waitForURL(url=>url.hostname==='checkout.stripe.com');assert.equal(submissions,2);
    assert.ok(requested.some(r=>r.ticketTypeId===products[0].id&&r.quantity===2));
    console.log('PASS: enabled authoritative GA/table/VIP totals, stale quote review, exact submit and no overflow at '+viewport.width+'px');
-  }finally{await context.close();}
+  }catch(e){console.error('Isolated UI diagnostics:',JSON.stringify({url:page?.url(),requests:requested,errors:diagnostics.slice(-10),cards:await page?.locator('.event-ticket-purchase-card').allTextContents().catch(()=>[]),body:(await page?.locator('body').innerText({timeout:2000}).catch(()=>''))?.slice(0,1200)}));throw e;}finally{await context.close();}
  }
 }catch(e){console.error(serverErrors.slice(-1500));throw e;}
 finally{if(browser)await browser.close();server.kill();await new Promise(resolve=>fixture.close(resolve));}
