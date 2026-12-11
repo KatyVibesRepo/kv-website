@@ -1303,7 +1303,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                         ? `Total: ${ticketTotalPrice(event, ticket, selectedQuantity)}${ticket.pricingVersion ? ' (fees included)' : ''}`
                         : ticketTotalPrice(event, ticket, selectedQuantity)}
                   </strong>
-                  {quote && <small>Tickets {formatMoney(quote.baseSubtotalCents)} · Processing {formatMoney(quote.processingRecoveryCents)} · Tax {formatMoney(quote.taxCents)}</small>}
+                  {quote && <small>{event.showProcessingFeeBreakdown === false ? <>Tax {formatMoney(quote.taxCents)} · Processing included</> : <>Tickets {formatMoney(quote.baseSubtotalCents)} · Processing {formatMoney(quote.processingRecoveryCents)} · Tax {formatMoney(quote.taxCents)}</>}</small>}
                   {quoteUnavailable&&entry?.result===null&&<button type="button" className={disclosureStyles.retryQuote} onClick={()=>setQuoteRefresh(v=>v+1)}>Retry price</button>}
                 </div>
               </div>
