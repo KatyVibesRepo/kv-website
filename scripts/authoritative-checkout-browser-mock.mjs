@@ -42,6 +42,9 @@ try{
  await new Promise((resolve,reject)=>{let log='';const timeout=setTimeout(()=>reject(Error('Website startup timeout')),25000);server.stdout.on('data',c=>{log+=c;if(log.includes('Ready')){clearTimeout(timeout);resolve();}});server.on('exit',()=>{clearTimeout(timeout);reject(Error('Website exited'));});});
  browser=await chromium.launch({headless:true});
  for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+  // Missing setting defaults to visible; explicit false hides only the separate fee amount.
+  const hideBreakdown=viewport.width===1280;
+  if(hideBreakdown)event.showProcessingFeeBreakdown=false;else delete event.showProcessingFeeBreakdown;
   const context=await browser.newContext({viewport,serviceWorkers:'block'});
   let revision=0,submissions=0,failNextCheckout=true,blockQuote=false;
   const requested=[];
@@ -74,7 +77,8 @@ try{
    await page.goto(WEBSITE+'/events/'+event.slug);
    const card=page.locator('.event-ticket-purchase-card').filter({has:page.locator('input[name=ticketTypeId][value="'+products[0].id+'"]')});
    await card.getByText('Total: $28.27',{exact:true}).waitFor({timeout:15000});
-   await card.getByText('Tickets $25 · Processing $1.12 · Tax $2.15',{exact:true}).waitFor();
+   await card.getByText(hideBreakdown?'Tax $2.15 · Processing included':'Tickets $25 · Processing $1.12 · Tax $2.15',{exact:true}).waitFor();
+   if(hideBreakdown)assert.equal(await card.getByText('Tickets $25 · Processing $1.12 · Tax $2.15',{exact:true}).count(),0);
    const table=page.locator('.event-ticket-purchase-card').filter({has:page.locator('input[name=ticketTypeId][value="'+products[1].id+'"]')});
    const vip=page.locator('.event-ticket-purchase-card').filter({has:page.locator('input[name=ticketTypeId][value="'+products[2].id+'"]')});
    await table.getByText('Total: $89.74',{exact:true}).waitFor();
@@ -89,7 +93,7 @@ try{
    const checkout=form.locator('button[type=submit]');assert.equal(await checkout.isDisabled(),true);assert.equal(submissions,0);
    blockQuote=false;await card.getByRole('button',{name:'Retry price'}).click();
    await card.getByText('Total: $56.22',{exact:true}).waitFor();
-   await card.getByText('Tickets $50 · Processing $1.93 · Tax $4.29',{exact:true}).waitFor();
+   await card.getByText(hideBreakdown?'Tax $4.29 · Processing included':'Tickets $50 · Processing $1.93 · Tax $4.29',{exact:true}).waitFor();
    assert.equal(await checkout.isEnabled(),true);
    await checkout.click();
    await page.getByText('Ticket pricing changed. Please review the updated total.',{exact:true}).waitFor();
