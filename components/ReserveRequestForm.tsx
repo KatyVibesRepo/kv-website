@@ -418,7 +418,7 @@ export function ReserveRequestForm({
               <strong>{show.title}{show.showName ? ' — ' + show.showName : ''}</strong>
               {' '}{showTime(show.startsAt)}.
               {' '}<strong>Paid tickets guarantee entry to the event.</strong> If admission is unpaid, payment is required upon arrival, before entry, and is subject to ticket availability. A dining reservation does not hold tickets.
-              {' '}<a className="button hot" href={'/events/' + encodeURIComponent(show.slug)} target="_blank" rel="noopener noreferrer">Buy tickets now — Guarantee your entry</a>
+              {' '}<a className="button hot" href={'/events/' + encodeURIComponent(show.slug)} target="_blank" rel="noopener noreferrer">Buy tickets now</a>
             </p>
           ))}
           {needsAcknowledgment && <label className="reserve-ticket-warning-acknowledgment">
