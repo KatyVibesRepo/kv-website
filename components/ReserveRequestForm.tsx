@@ -416,9 +416,9 @@ export function ReserveRequestForm({
           {matchingTicketedEvents.map((show) => (
             <p key={show.eventId + ':' + show.id}>
               <strong>{show.title}{show.showName ? ' — ' + show.showName : ''}</strong>
-              {showTime(show.startsAt)}. Admission tickets or a qualifying event table package
-              may be required. A regular dining reservation does not include admission.
-              {' '}<a href={'/events/' + encodeURIComponent(show.slug)}>Review tickets and tables</a>
+              {' '}{showTime(show.startsAt)}.
+              {' '}<strong>Paid tickets guarantee entry to the event.</strong> If admission is unpaid, payment is required upon arrival, before entry, and is subject to ticket availability. A dining reservation does not hold tickets.
+              {' '}<a className="button hot" href={'/events/' + encodeURIComponent(show.slug)} target="_blank" rel="noopener noreferrer">Buy tickets now</a>
             </p>
           ))}
           {needsAcknowledgment && <label className="reserve-ticket-warning-acknowledgment">
@@ -428,7 +428,7 @@ export function ReserveRequestForm({
               onChange={(event) => setAcknowledgedTicketNotice(event.target.checked)}
               required
             />
-            <span>I understand this dining request does not purchase event admission.</span>
+            <span>By continuing with this reservation, I agree to purchase tickets upon arrival for every guest in my party who does not already have paid admission. I understand that my reservation alone does not guarantee entry.</span>
           </label>}
         </aside>
       )}
@@ -452,7 +452,7 @@ export function ReserveRequestForm({
         </button>
         <p className="muted">
           Requests are reviewed by Katy Vibes; this form does not confirm a table or provide
-          admission to a ticketed event. Any applicable ticket requirements are confirmed by our team.
+          admission to a ticketed event. Tickets must be purchased separately when required; a dining request does not hold tickets.
         </p>
       </div>
 
