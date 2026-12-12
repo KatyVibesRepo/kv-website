@@ -1,0 +1,1 @@
+export function resolveTicketDeepLink(ticketTypes:readonly {id:string;showIds?:string[]|null;scope?:string|null;priceCents?:number}[],shows:readonly {id:string;transactionEnabled?:boolean|null}[],query?:{product?:string|string[];show?:string|string[]}):{productId:string|null;showId:string|null;unavailable:boolean};
