@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import {resolveTicketDeepLink} from '@/lib/ticketDeepLink.mjs';
 import { PublicEventCta, saleStatusLabel } from '@/components/PublicEventCta';
 import { EventTicketCheckoutCards } from '@/components/EventTicketCheckoutCards';
 import { headers } from 'next/headers';
@@ -11,6 +12,7 @@ import {
 
 type EventDetailPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{product?:string|string[];show?:string|string[]}>;
 };
 
 export const dynamic = 'force-dynamic';
@@ -114,7 +116,7 @@ export async function generateMetadata({ params }: EventDetailPageProps) {
 }
 
 
-export default async function EventDetailPage({ params }: EventDetailPageProps) {
+export default async function EventDetailPage({ params,searchParams }: EventDetailPageProps) {
   const { slug } = await params;
   const event = await getPublicEvent(slug);
 
@@ -125,6 +127,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
   const description = publicEventDescription(event.fullDescription, event.shortDescription, event.subtitle);
   const subtitle = publicEventDescription(event.subtitle);
   const ticketTypes = event.ticketTypes || [];
+  const direct=resolveTicketDeepLink(ticketTypes,event.shows||[],(await searchParams)||{});
   const customer = customerReleaseForHost((await headers()).get('host'));
   const groupProducts = ticketTypes.filter(product => customerProductEligible(event, product, customer));
   const isTicketedEvent =
@@ -281,6 +284,9 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
         <EventTicketCheckoutCards
           event={event}
           ticketTypes={ticketTypes}
+          directProductId={direct.productId}
+          directShowId={direct.showId}
+          directProductUnavailable={direct.unavailable}
           previewMixedPayments={process.env.NODE_ENV === 'development' || process.env.VERCEL_ENV === 'preview'}
         />
       )}
