@@ -7,8 +7,8 @@ const css = await readFile(new URL('../components/TicketDisclosures.module.css',
 
 test('paid ticket groups and cards have independent accessible disclosure controls', () => {
   assert.match(source, /const collapsible = !event\.isFreeEvent && event\.saleStatus !== 'rsvp_only'/);
-  assert.match(source, /groupDisclosure\[group\.key\] \?\? groupIndex === 0/);
-  assert.match(source, /ticketDisclosure\[key\] \?\? choices\.length === 1/);
+  assert.match(source, /groupDisclosure\[group\.key\] \?\? \(directProductId \? group\.tickets\.some/);
+  assert.match(source, /ticketDisclosure\[key\] \?\? \(directProductId \? ticket\?\.id===directProductId/);
   assert.match(source, /type="button" className=\{disclosureStyles\.headingToggle\}\s+aria-expanded=\{groupOpen\} aria-controls=\{groupPanelId\}/);
   assert.match(source, /type="button" className=\{disclosureStyles\.headingToggle\}\s+aria-expanded=\{cardOpen\} aria-controls=\{cardPanelId\}/);
 });

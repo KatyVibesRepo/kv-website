@@ -21,6 +21,9 @@ type EventTicketCheckoutCardsProps = {
   ticketTypes: PublicTicketType[];
   previewMixedPayments?: boolean;
   g8PilotApproved?: boolean;
+  directProductId?:string|null;
+  directShowId?:string|null;
+  directProductUnavailable?:boolean;
 };
 
 type TicketChoice = PublicTicketType | null;
@@ -563,7 +566,7 @@ function checkoutErrorMessage(data: unknown, fallback: string) {
   return fallback;
 }
 
-export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayments = false, g8PilotApproved = false }: EventTicketCheckoutCardsProps) {
+export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayments = false, g8PilotApproved = false, directProductId=null,directShowId=null,directProductUnavailable=false }: EventTicketCheckoutCardsProps) {
   const inventorySectionRef = useRef<HTMLElement | null>(null);
   const [inventorySectionVisible, setInventorySectionVisible] = useState(false);
   const [liveTicketTypes, setLiveTicketTypes] = useState(ticketTypes);
@@ -1191,10 +1194,11 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
         </div>
       </div>
 
+      {directProductUnavailable&&<p className="muted" role="status">That direct ticket link is no longer available. Choose from the current options below.</p>}
       <div className="event-ticket-show-groups">
         {showGroups.map((group, groupIndex) => {
           const canCollapseGroup = collapsible && Boolean(group.title);
-          const groupOpen = !canCollapseGroup || (groupDisclosure[group.key] ?? groupIndex === 0);
+          const groupOpen = !canCollapseGroup || (groupDisclosure[group.key] ?? (directProductId ? group.tickets.some(t=>t?.id===directProductId) : groupIndex === 0));
           const groupPanelId = `ticket-group-${encodeURIComponent(group.key)}`;
           return (
           <section
@@ -1230,7 +1234,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
               hidden={!groupOpen}>
               {group.tickets.map((ticket) => {
           const key = ticketKey(event, ticket);
-          const cardOpen = !collapsible || (ticketDisclosure[key] ?? choices.length === 1);
+          const cardOpen = !collapsible || (ticketDisclosure[key] ?? (directProductId ? ticket?.id===directProductId : choices.length === 1));
           const cardPanelId = `ticket-card-${encodeURIComponent(key)}`;
           const disabled = isCheckoutDisabled(event, ticket);
           const message = messages[key];
@@ -1328,7 +1332,7 @@ export function EventTicketCheckoutCards({ event, ticketTypes, previewMixedPayme
                 {requiresShowSelection && selectableShows.length > 1 ? (
                   <label>
                     <span>Choose Show</span>
-                    <select name="showId" defaultValue="" required>
+                    <select name="showId" defaultValue={ticket?.id===directProductId&&selectableShows.some(show=>show.id===directShowId)?directShowId||'':''} required>
                       <option value="" disabled>Select a show</option>
                       {selectableShows.map((show) => {
                         const time = formatShowTimeRange(
