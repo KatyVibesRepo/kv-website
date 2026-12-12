@@ -43,3 +43,12 @@ test('production dining preserves its backend path and now carries affirmative a
   assert.match(form, /ticketedWindows = \[\]/);
   assert.match(form, /stagingWarningEnabled = false/);
 });
+
+test('ticketed dining notice explicitly requires admission and offers purchase without losing the form',()=>{
+ assert.match(form,/Everyone attending the ticketed event must have admission/);
+ assert.match(form,/purchase tickets at the venue if available/);
+ assert.match(form,/does not include admission or guarantee ticket availability/);
+ assert.match(form,/target="_blank" rel="noopener noreferrer">Buy tickets now/);
+ assert.match(form,/I understand each guest must have event admission/);
+ assert.doesNotMatch(form,/may be required/);
+});
