@@ -45,10 +45,11 @@ test('production dining preserves its backend path and now carries affirmative a
 });
 
 test('ticketed dining notice explicitly requires admission and offers purchase without losing the form',()=>{
- assert.match(form,/Everyone attending the ticketed event must have admission/);
- assert.match(form,/purchase tickets at the venue if available/);
- assert.match(form,/does not include admission or guarantee ticket availability/);
+ assert.match(form,/Paid tickets guarantee entry to the event/);
+ assert.match(form,/payment is required upon arrival, before entry, and is subject to ticket availability/);
+ assert.match(form,/A dining reservation does not hold tickets/);
  assert.match(form,/target="_blank" rel="noopener noreferrer">Buy tickets now/);
- assert.match(form,/I understand each guest must have event admission/);
+ assert.match(form,/I agree to purchase tickets upon arrival for every guest in my party who does not already have paid admission/);
+ assert.match(form,/my reservation alone does not guarantee entry/);
  assert.doesNotMatch(form,/may be required/);
 });

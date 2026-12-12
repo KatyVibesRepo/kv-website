@@ -417,8 +417,8 @@ export function ReserveRequestForm({
             <p key={show.eventId + ':' + show.id}>
               <strong>{show.title}{show.showName ? ' — ' + show.showName : ''}</strong>
               {' '}{showTime(show.startsAt)}.
-              {' '}Everyone attending the ticketed event must have admission. Buy tickets or a qualifying event table package now, or purchase tickets at the venue if available. A regular dining reservation does not include admission or guarantee ticket availability.
-              {' '}<a className="button hot" href={'/events/' + encodeURIComponent(show.slug)} target="_blank" rel="noopener noreferrer">Buy tickets now</a>
+              {' '}<strong>Paid tickets guarantee entry to the event.</strong> If admission is unpaid, payment is required upon arrival, before entry, and is subject to ticket availability. A dining reservation does not hold tickets.
+              {' '}<a className="button hot" href={'/events/' + encodeURIComponent(show.slug)} target="_blank" rel="noopener noreferrer">Buy tickets now — Guarantee your entry</a>
             </p>
           ))}
           {needsAcknowledgment && <label className="reserve-ticket-warning-acknowledgment">
@@ -428,7 +428,7 @@ export function ReserveRequestForm({
               onChange={(event) => setAcknowledgedTicketNotice(event.target.checked)}
               required
             />
-            <span>I understand each guest must have event admission and, unless we already have tickets, we must purchase them before entering. I want to continue with my dining request.</span>
+            <span>By continuing with this reservation, I agree to purchase tickets upon arrival for every guest in my party who does not already have paid admission. I understand that my reservation alone does not guarantee entry.</span>
           </label>}
         </aside>
       )}
