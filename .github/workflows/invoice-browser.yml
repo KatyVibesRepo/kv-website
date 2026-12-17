@@ -1,0 +1,32 @@
+name: Invoice checkout browser
+on:
+  pull_request:
+    paths:
+      - 'app/api/invoices/**'
+      - 'app/invoices/**'
+      - 'components/GuestInvoiceView.tsx'
+      - 'scripts/invoice-browser.mjs'
+      - '.github/workflows/invoice-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KV_WEBSITE_INVOICE_PORTAL_ENABLED: 'true'
+      KV_WEBSITE_INVOICE_TEST_CHECKOUT: 'true'
+      KVRS_BASE_URL: http://127.0.0.1:3001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          export CHROME_PATH="$(which google-chrome)"
+          ./node_modules/.bin/next dev -H 127.0.0.1 -p 3041 &
+          trap 'kill $! || true' EXIT
+          curl --retry 20 --retry-delay 1 --retry-connrefused -sSf -o /dev/null http://127.0.0.1:3041/invoices
+          node scripts/invoice-browser.mjs
