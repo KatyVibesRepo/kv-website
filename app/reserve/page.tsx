@@ -1,3 +1,4 @@
+import { ChristmasClosureNotice } from '@/components/ChristmasClosureNotice';
 import { ReserveRequestForm, type TicketedEventWindow } from '@/components/ReserveRequestForm';
 import { getPublicEventsFeedResult } from '@/lib/kvrsEvents';
 
@@ -67,6 +68,8 @@ export default async function ReservePage() {
           </ul>
         </div>
       </section>
+
+      <ChristmasClosureNotice />
 
       <section className="section reserve-form-section" id="reservation-request-form">
         <div className="section-heading compact-heading">
