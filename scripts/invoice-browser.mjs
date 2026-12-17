@@ -2,9 +2,18 @@ import {createServer} from 'node:http';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.RUNNER_TEMP+'/browser/node_modules/playwright-core');
-const token='z'.repeat(43),calls=[];
+const token='z'.repeat(43),calls=[],partyCalls=[];
+let partyMode='uncertain';
 let mode='retry';
 const server=createServer(async(req,res)=>{
+ if(req.url.endsWith('/party-inquiries')){
+  assert.equal(req.method,'POST');assert.equal(req.headers.authorization,undefined);
+  let body='';for await(const chunk of req)body+=chunk;
+  partyCalls.push(JSON.parse(body));
+  res.setHeader('Content-Type','application/json');
+  if(partyMode==='uncertain'){res.statusCode=503;return res.end(JSON.stringify({ok:false}));}
+  res.statusCode=201;return res.end(JSON.stringify({ok:true,requestId:'c'+'a'.repeat(32)}));
+ }
  assert.equal(req.headers.authorization,'Bearer '+token);
  res.setHeader('Content-Type','application/json');
  if(req.url.endsWith('/party-invoice')){
@@ -50,4 +59,32 @@ try{
  assert.equal(await page.getByRole('button',{name:/Pay in Full/}).isDisabled(),true);
  assert.equal(calls.length,5);
  console.log('Both invoice buttons, private proxy, retry identity and stale balance checks passed');
+ await page.close();
+ const party=await browser.newPage();
+ await party.goto('http://127.0.0.1:3041/parties');
+ await party.locator('[name="contactName"]').fill('Synthetic party inquiry');
+ await party.locator('[name="contactPhone"]').fill('8325550100');
+ await party.locator('[name="contactEmail"]').fill('party@example.test');
+ await party.locator('[name="eventDate"]').fill('2027-02-10');
+ await party.locator('[name="eventTime"]').fill('19:30');
+ await party.locator('[name="guestCount"]').fill('40');
+ await party.locator('[name="serviceType"]').selectOption('ROOM_RENTAL');
+ await party.locator('[name="details"]').fill('Synthetic room rental and private entertainment.');
+ await party.getByRole('button',{name:'Request Party Information'}).click();
+ await party.getByText(/We could not confirm receipt/).waitFor();
+ assert.equal(partyCalls.length,1);
+ const original=partyCalls[0];
+ assert.equal(original.serviceType,'ROOM_RENTAL');assert.equal(original.guestCount,40);
+ assert.equal(original.eventDate,'2027-02-10');assert.match(original.details,/Preferred time: 19:30 \(Central\)/);
+ assert.match(original.requestKey,/^[0-9a-f-]{36}$/i);
+ assert.deepEqual(Object.keys(original).sort(),['requestKey','contactName','contactPhone','contactEmail','eventDate','guestCount','occasion','serviceType','budgetRange','menuRequests','details'].sort());
+ assert.equal(await party.locator('[name="details"]').isDisabled(),true);
+ partyMode='success';
+ await party.getByRole('button',{name:'Retry Original Request'}).click();
+ await party.getByText(/We received your private event inquiry/).waitFor();
+ assert.equal(partyCalls.length,2);assert.deepEqual(partyCalls[1],original);
+ assert.equal(await party.locator('[name="contactName"]').inputValue(),'');
+ assert.equal(await party.locator('[name="details"]').isDisabled(),false);
+ await party.close();
+ console.log('Actual Parties page, server proxy, typed request, uncertain replay and durable success contract passed');
 }finally{await browser.close();server.close();}

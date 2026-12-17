@@ -1,9 +1,12 @@
-name: Invoice checkout browser
+name: Private invoice and Parties browser
 on:
   pull_request:
     paths:
       - 'app/api/invoices/**'
       - 'app/invoices/**'
+      - 'app/parties/**'
+      - 'app/api/parties/**'
+      - 'components/PartyInquiryForm.tsx'
       - 'components/GuestInvoiceView.tsx'
       - 'scripts/invoice-browser.mjs'
       - '.github/workflows/invoice-browser.yml'
@@ -14,6 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      KV_WEBSITE_PARTY_INQUIRY_ENABLED: 'true'
       KV_WEBSITE_INVOICE_PORTAL_ENABLED: 'true'
       KV_WEBSITE_INVOICE_TEST_CHECKOUT: 'true'
       KVRS_BASE_URL: http://127.0.0.1:3001
