@@ -1,10 +1,11 @@
+import {partyInquirySameOrigin} from '@/lib/partyInquiryOrigin';
 import {NextResponse} from 'next/server';
 import {getKvrsServerConfig} from '@/lib/kvrsServerConfig';
 const reply=(body:unknown,status:number)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(req:Request){
  if(process.env.KV_WEBSITE_PARTY_INQUIRY_ENABLED!=='true')return reply({ok:false,error:'Online inquiry unavailable.'},404);
  try{
-  if(req.headers.get('origin')!==new URL(req.url).origin)return reply({ok:false,error:'Invalid origin.'},403);
+  if(!partyInquirySameOrigin(req))return reply({ok:false,error:'Invalid origin.'},403);
   if(Number(req.headers.get('content-length')||0)>16000)return reply({ok:false,error:'Request is too large.'},413);
   const body=await req.text();
   if(Buffer.byteLength(body)>16000)return reply({ok:false,error:'Request is too large.'},413);
