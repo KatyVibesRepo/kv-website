@@ -1,4 +1,5 @@
 import { InquiryForm } from '@/components/InquiryForm';
+import { PartyInquiryForm } from '@/components/PartyInquiryForm';
 import { partyPackages } from '@/lib/siteContent';
 
 export default function PartiesPage() {
@@ -29,7 +30,7 @@ export default function PartiesPage() {
       </section>
 
       <div id="party-form">
-        <InquiryForm title="Tell us about your party" subjectHint="Party Inquiry" submitLabel="Request Party Info" />
+        {process.env.KV_WEBSITE_PARTY_INQUIRY_ENABLED==='true'?<PartyInquiryForm/>:<InquiryForm title="Tell us about your party" subjectHint="Party Inquiry" submitLabel="Request Party Info" />}
       </div>
     </section>
   );
