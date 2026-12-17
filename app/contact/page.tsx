@@ -1,4 +1,7 @@
+import { ChristmasClosureNotice } from '@/components/ChristmasClosureNotice';
 import { katyVibesInfo } from '@/lib/siteContent';
+
+export const revalidate = 300;
 
 export default function ContactPage() {
   return (
@@ -8,6 +11,8 @@ export default function ContactPage() {
         <h1><span className="gradient-text">Come catch</span><br />the vibe.</h1>
         <p>Find us on Katy Freeway for food, drinks, dancing, live bands, private parties, catering, and community nights.</p>
       </div>
+
+      <ChristmasClosureNotice />
 
       <section className="contact-section card">
         <div className="stack">
