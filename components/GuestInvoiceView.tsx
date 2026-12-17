@@ -38,7 +38,7 @@ export function GuestInvoiceView(){
    }
    if(!res.ok)throw Error();
    const data=await res.json();
-   if(data.ok!==true||typeof data.checkoutUrl!=='string'||!/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_[a-zA-Z0-9]{8,200}(?:#[^\s]*)?$/.test(data.checkoutUrl))throw Error();
+   if(data.ok!==true||typeof data.checkoutUrl!=='string'||!/^https:\/\/checkout\.stripe\.com\/(?:c|g)\/pay\/cs_test_[a-zA-Z0-9]{8,200}(?:#[^\s]*)?$/.test(data.checkoutUrl))throw Error();
    window.location.assign(data.checkoutUrl);
    return;
   }catch{

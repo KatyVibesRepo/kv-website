@@ -38,7 +38,7 @@ export async function POST(req:Request,{params}:{params:Promise<{kind:string}>})
   });
   if(!res.ok)return reject(res.status===409?409:502);
   const data=await res.json();
-  if(data.ok!==true||typeof data.checkoutUrl!=='string'||!/^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_[a-zA-Z0-9]{8,200}(?:#[^\s]*)?$/.test(data.checkoutUrl))return reject(502);
+  if(data.ok!==true||typeof data.checkoutUrl!=='string'||!/^https:\/\/checkout\.stripe\.com\/(?:c|g)\/pay\/cs_test_[a-zA-Z0-9]{8,200}(?:#[^\s]*)?$/.test(data.checkoutUrl))return reject(502);
   return Response.json({ok:true,checkoutUrl:data.checkoutUrl},{headers});
  }catch{return reject(502);}
 }
